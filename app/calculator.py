@@ -10,7 +10,7 @@ class DistributedCalculator:
     @staticmethod
     def add(a: float, b: float) -> float:
         """Phép cộng hai số"""
-        return a + b
+        return float(a + b) # Node A formatted as float
 
     @staticmethod
     def subtract(a: float, b: float) -> float:
