@@ -43,3 +43,46 @@ class DistributedCalculator:
             if n % i == 0:
                 return False
         return True
+
+    @staticmethod
+    def process_chunk(start: int, end: int, task: str = "prime_count") -> dict:
+        """
+        Xử lý tính toán phân tán theo khối (chunk computation).
+        Hỗ trợ task 'prime_count' và 'sum'.
+        Trả về metadata kết quả theo dải [start, end].
+        """
+        start_val = int(start)
+        end_val = int(end)
+
+        if start_val > end_val:
+            return {
+                "start": start_val,
+                "end": end_val,
+                "task": task,
+                "count": 0,
+                "primes": []
+            }
+
+        if task == "sum":
+            total = sum(range(start_val, end_val + 1))
+            return {
+                "start": start_val,
+                "end": end_val,
+                "task": task,
+                "count": total,
+                "primes": []
+            }
+
+        # Mặc định: prime_count
+        primes_list = [
+            num for num in range(max(2, start_val), end_val + 1)
+            if DistributedCalculator.is_prime(num)
+        ]
+        return {
+            "start": start_val,
+            "end": end_val,
+            "task": task,
+            "count": len(primes_list),
+            "primes": primes_list
+        }
+

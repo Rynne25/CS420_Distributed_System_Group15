@@ -54,5 +54,45 @@ class TestDistributedCalculator(unittest.TestCase):
         self.assertFalse(DistributedCalculator.is_prime(1))
         self.assertFalse(DistributedCalculator.is_prime(-7))
 
+    def test_process_chunk_valid_range(self):
+        """Kiểm tra xử lý chunk hợp lệ với prime_count và sum"""
+        res = DistributedCalculator.process_chunk(1, 10, task="prime_count")
+        self.assertEqual(res["start"], 1)
+        self.assertEqual(res["end"], 10)
+        self.assertEqual(res["task"], "prime_count")
+        self.assertEqual(res["count"], 4)
+        self.assertEqual(res["primes"], [2, 3, 5, 7])
+
+        res2 = DistributedCalculator.process_chunk(10, 20)
+        self.assertEqual(res2["count"], 4)
+        self.assertEqual(res2["primes"], [11, 13, 17, 19])
+
+        res_sum = DistributedCalculator.process_chunk(1, 5, task="sum")
+        self.assertEqual(res_sum["count"], 15)
+        self.assertEqual(res_sum["primes"], [])
+
+    def test_process_chunk_empty_range(self):
+        """Kiểm tra xử lý chunk khi start > end"""
+        res = DistributedCalculator.process_chunk(10, 5)
+        self.assertEqual(res["start"], 10)
+        self.assertEqual(res["end"], 5)
+        self.assertEqual(res["count"], 0)
+        self.assertEqual(res["primes"], [])
+
+        res_sum = DistributedCalculator.process_chunk(5, 4, task="sum")
+        self.assertEqual(res_sum["count"], 0)
+        self.assertEqual(res_sum["primes"], [])
+
+    def test_process_chunk_negative_range(self):
+        """Kiểm tra xử lý chunk với khoảng giá trị âm"""
+        res_neg = DistributedCalculator.process_chunk(-10, -1)
+        self.assertEqual(res_neg["count"], 0)
+        self.assertEqual(res_neg["primes"], [])
+
+        res_cross = DistributedCalculator.process_chunk(-5, 5)
+        self.assertEqual(res_cross["count"], 3)
+        self.assertEqual(res_cross["primes"], [2, 3, 5])
+
+
 if __name__ == "__main__":
     unittest.main()

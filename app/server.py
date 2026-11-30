@@ -3,7 +3,10 @@ import os
 import sys
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
-from calculator import DistributedCalculator
+try:
+    from calculator import DistributedCalculator
+except ImportError:
+    from app.calculator import DistributedCalculator
 
 NODE_NAME = os.getenv("NODE_NAME", "Node-Local-Dev")
 PORT = int(os.getenv("PORT", 8080))
@@ -45,7 +48,8 @@ class DistributedAPIHandler(BaseHTTPRequestHandler):
                 "endpoints": [
                     "/health",
                     "/api/info",
-                    "/api/calculate?op=add&a=5&b=10"
+                    "/api/calculate?op=add&a=5&b=10",
+                    "/api/chunk?start=1&end=100&task=prime_count"
                 ]
             }
             self.wfile.write(json.dumps(response, indent=2).encode("utf-8"))
@@ -83,6 +87,31 @@ class DistributedAPIHandler(BaseHTTPRequestHandler):
                     "result": res,
                     "status": "SUCCESS"
                 }, indent=2).encode("utf-8"))
+
+            except ValueError as ve:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"error": str(ve)}).encode("utf-8"))
+            except Exception as e:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"error": f"Lỗi nội bộ: {str(e)}"}).encode("utf-8"))
+
+        elif path == "/api/chunk":
+            try:
+                start = int(params.get("start", [0])[0])
+                end = int(params.get("end", [0])[0])
+                task = params.get("task", ["prime_count"])[0]
+
+                calc = DistributedCalculator()
+                result = calc.process_chunk(start=start, end=end, task=task)
+
+                self._set_headers(200)
+                response = {
+                    "node": NODE_NAME,
+                    "status": "SUCCESS",
+                    "result": result
+                }
+                response.update(result)
+                self.wfile.write(json.dumps(response, indent=2).encode("utf-8"))
 
             except ValueError as ve:
                 self._set_headers(400)
